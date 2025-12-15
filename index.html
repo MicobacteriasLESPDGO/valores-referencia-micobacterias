@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Laboratorio de Micobacterias: QR + Formato</title>
+
+  <!-- Lector QR con cámara -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.10/minified/html5-qrcode.min.js"></script>
+
+  <!-- Generador QR (opcional) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#0b1220; --text:#e9eefb; --muted:#aab6d6; --accent:#6ea8fe; --border:rgba(255,255,255,.12);
+    }
+    body{
+      margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background: radial-gradient(1200px 600px at 20% 0%, #132348, var(--bg));
+      color:var(--text); min-height:100vh; padding:24px;
+    }
+    .wrap{max-width:1100px; margin:0 auto; display:grid; gap:16px;}
+    .grid{display:grid; gap:16px; grid-template-columns: 1fr;}
+    @media (min-width: 980px){ .grid{grid-template-columns: 420px 1fr;} }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border:1px solid var(--border);
+      border-radius:18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+      overflow:hidden;
+    }
+    header{
+      padding:16px 18px; border-bottom:1px solid var(--border);
+      display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+    }
+    h1{font-size:16px; margin:0;}
+    .sub{font-size:12px; color:var(--muted);}
+    .pill{
+      font-size:12px; color:var(--muted);
+      border:1px solid var(--border);
+      padding:6px 10px; border-radius:999px;
+      background: rgba(255,255,255,.04);
+    }
+    main{padding:16px 18px;}
+    .btns{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;}
+    button{
+      appearance:none; border:1px solid var(--border);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      padding:10px 12px; border-radius:12px;
+      cursor:pointer; font-weight:700; font-size:13px;
+    }
+    button:hover{border-color:rgba(255,255,255,.24);}
+    textarea{
+      width:100%; min-height:180px; resize:vertical;
+      padding:12px; border-radius:14px;
+      border:1px solid var(--border);
+      background: rgba(0,0,0,.22);
+      color:var(--text);
+      outline:none; font-size:14px; line-height:1.45;
+    }
+    textarea:focus{border-color:rgba(110,168,254,.6);}
+    .hint{color:var(--muted); font-size:12.5px; line-height:1.45; margin:0 0 10px 0;}
+    .output{
+      margin-top:12px; padding:14px;
+      border-radius:14px; border:1px solid var(--border);
+      background: rgba(0,0,0,.25);
+    }
+    .label{font-size:12px; color:var(--muted); letter-spacing:.3px; text-transform:uppercase; margin-bottom:8px;}
+    .render{line-height:1.65; font-size:15px; word-wrap:break-word;}
+    .render .h1{font-weight:800; font-size:16px; margin:0 0 10px 0;}
+    .render .sec{font-weight:800; margin:14px 0 8px 0;}
+    .render .para{margin:0 0 8px 0; white-space:pre-wrap;}
+    .toast{margin-top:10px; font-size:12.5px; color:var(--muted); min-height:18px;}
+    a{color:var(--accent); text-decoration:none;}
+    a:hover{text-decoration:underline;}
+
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      overflow:hidden;
+      border:1px solid var(--border);
+      border-radius:12px;
+      margin:8px 0 14px 0;
+      background: rgba(255,255,255,.03);
+    }
+    th, td{
+      text-align:left;
+      padding:10px 12px;
+      border-bottom:1px solid var(--border);
+      vertical-align:top;
+    }
+    th{
+      font-size:13px;
+      color:var(--muted);
+      background: rgba(255,255,255,.04);
+      font-weight:800;
+    }
+    tr:last-child td{border-bottom:none;}
+    #reader{width:100%;}
+    .qrbox{display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap;}
+    #qrcode{
+      width:220px; height:220px; padding:10px;
+      background: rgba(255,255,255,.06);
+      border:1px solid var(--border);
+      border-radius:14px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="grid">
+
+      <!-- Lector QR -->
+      <section class="card">
+        <header>
+          <div>
+            <h1>Lectura directa por cámara (QR)</h1>
+            <div class="sub">Requiere HTTPS o localhost para permisos de cámara.</div>
+          </div>
+          <span class="pill" id="scanStatus">Cámara: detenida</span>
+        </header>
+        <main>
+          <div id="reader"></div>
+          <div class="btns">
+            <button type="button" id="btnStart">Iniciar cámara</button>
+            <button type="button" id="btnStop">Detener</button>
+          </div>
+          <div class="toast" id="scanToast"></div>
+        </main>
+      </section>
+
+      <!-- Texto + Formato + QR -->
+      <section class="card">
+        <header>
+          <div>
+            <h1>Texto del QR formateado</h1>
+            <div class="sub">Encabezados y secciones en negritas + tablas detectadas.</div>
+          </div>
+          <span class="pill" id="meta">Sin contenido</span>
+        </header>
+        <main>
+          <p class="hint">Pega aquí el contenido (o escanéalo). El render se actualiza automáticamente.</p>
+          <textarea id="input" placeholder="Pega aquí el contenido..."></textarea>
+
+          <div class="btns">
+            <button type="button" id="btnFormat">Aplicar formato</button>
+            <button type="button" id="btnCopy">Copiar</button>
+            <button type="button" id="btnClear">Limpiar</button>
+          </div>
+
+          <div class="output">
+            <div class="label">Salida formateada</div>
+            <div class="render" id="render"></div>
+            <div class="toast" id="toast"></div>
+          </div>
+
+          <div style="margin-top:16px;">
+            <div class="label">Generar QR del texto (opcional)</div>
+            <p class="hint">Genera un QR con el contenido del cuadro. Nota: si el texto es muy largo, puede no caber en un solo QR.</p>
+            <div class="qrbox">
+              <div id="qrcode"></div>
+              <div style="flex:1; min-width:220px;">
+                <div class="btns" style="margin-top:0;">
+                  <button type="button" id="btnMakeQR">Generar QR</button>
+                  <button type="button" id="btnClearQR">Borrar QR</button>
+                </div>
+                <div class="toast" id="qrToast"></div>
+              </div>
+            </div>
+          </div>
+
+        </main>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    const $input  = document.getElementById('input');
+    const $render = document.getElementById('render');
+    const $toast  = document.getElementById('toast');
+    const $meta   = document.getElementById('meta');
+
+    const $scanStatus = document.getElementById('scanStatus');
+    const $scanToast  = document.getElementById('scanToast');
+
+    const $qrToast = document.getElementById('qrToast');
+    const $qrcode  = document.getElementById('qrcode');
+
+    let qrScanner = null;
+    let currentQr = null;
+
+    function escapeHtml(str){
+      return str
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'","&#039;");
+    }
+
+    function linkifySafe(text){
+      const safe = escapeHtml(text);
+      const urlRegex = /(\bhttps?:\/\/[^\s<]+|\bwww\.[^\s<]+)/gi;
+      return safe.replace(urlRegex, (m) => {
+        const href = m.startsWith('http') ? m : `https://${m}`;
+        return `<a href="${href}" target="_blank" rel="noopener noreferrer">${m}</a>`;
+      });
+    }
+
+    function isMainTitle(line){
+      // En tu texto: "Valores de Referencia Laboratorio de Micobacterias"
+      // Consideramos "título" si NO inicia con número y es relativamente corto.
+      const t = line.trim();
+      if(!t) return false;
+      if (/^\d+[\.\)]\s+/.test(t)) return false;
+      // Si no contiene tabulaciones y tiene muchas letras, lo tratamos como título.
+      return t.length <= 90 && /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(t);
+    }
+
+    function isNumberedSection(line){
+      // "1. Baciloscopía (BAAR)"
+      return /^\d+[\.\)]\s+/.test(line.trim());
+    }
+
+    function splitColumns(line){
+      // Intenta separar por tabulaciones primero; si no, por 2+ espacios
+      const t = line.trim();
+      if(!t) return null;
+
+      if (t.includes('\t')){
+        const cols = t.split('\t').map(s => s.trim()).filter(Boolean);
+        return cols.length >= 2 ? cols : null;
+      }
+      const cols = t.split(/\s{2,}/).map(s => s.trim()).filter(Boolean);
+      return cols.length >= 2 ? cols : null;
+    }
+
+    function isTableHeaderLine(line){
+      const cols = splitColumns(line);
+      if(!cols) return false;
+      // Encabezados típicos en tu texto
+      const joined = cols.join(' ').toLowerCase();
+      return joined.includes('resultado') || joined.includes('criterio') || joined.includes('interpretación') || joined.includes('antibiótico');
+    }
+
+    function formatAsTable(blockLines){
+      // blockLines: incluye header + filas, cada línea con 2 columnas
+      const rows = blockLines.map(splitColumns).filter(Boolean);
+
+      if(rows.length < 2) return blockLines.map(l => `<div class="para">${linkifySafe(l)}</div>`).join('');
+
+      const header = rows[0];
+      const body = rows.slice(1);
+
+      const thead = `<tr>${header.map(h => `<th>${linkifySafe(h)}</th>`).join('')}</tr>`;
+      const tbody = body.map(r => {
+        // Normaliza filas con columnas extra: une extras en la 2a col
+        const c1 = r[0] ?? '';
+        const c2 = r.slice(1).join(' ') ?? '';
+        return `<tr><td>${linkifySafe(c1)}</td><td>${linkifySafe(c2)}</td></tr>`;
+      }).join('');
+
+      return `<table><thead>${thead}</thead><tbody>${tbody}</tbody></table>`;
+    }
+
+    function formatText(raw){
+      const lines = raw.split(/\r?\n/);
+
+      let html = '';
+      let i = 0;
+      let mainTitleRendered = false;
+
+      while(i < lines.length){
+        const line = lines[i];
+        const t = line.trim();
+
+        if(!t){ i++; continue; }
+
+        // Título principal (solo una vez)
+        if(!mainTitleRendered && isMainTitle(line)){
+          html += `<div class="h1">${linkifySafe(t)}</div>`;
+          mainTitleRendered = true;
+          i++;
+          continue;
+        }
+
+        // Sección numerada
+        if(isNumberedSection(line)){
+          html += `<div class="sec"><b>${linkifySafe(t)}</b></div>`;
+          i++;
+          continue;
+        }
+
+        // Tabla: detecta bloque continuo de líneas con 2 columnas
+        // Inicia si detecta header de tabla o si la siguiente(s) parecen tabla.
+        if(isTableHeaderLine(line)){
+          const tableLines = [];
+          while(i < lines.length){
+            const cols = splitColumns(lines[i]);
+            if(!cols) break;
+            tableLines.push(lines[i]);
+            i++;
+          }
+          html += formatAsTable(tableLines);
+          continue;
+        }
+
+        // Caso: a veces una tabla puede venir sin detectar "Resultado Criterio" (poco probable aquí),
+        // pero si vemos 2+ líneas seguidas con 2 columnas, lo tratamos como tabla.
+        const colsNow = splitColumns(line);
+        const colsNext = (i+1 < lines.length) ? splitColumns(lines[i+1]) : null;
+        if(colsNow && colsNext){
+          const tableLines = [];
+          while(i < lines.length){
+            const cols = splitColumns(lines[i]);
+            if(!cols) break;
+            tableLines.push(lines[i]);
+            i++;
+          }
+          html += formatAsTable(tableLines);
+          continue;
+        }
+
+        // Párrafo normal
+        html += `<div class="para">${linkifySafe(line)}</div>`;
+        i++;
+      }
+
+      return html;
+    }
+
+    function renderText(){
+      const raw = ($input.value || '').trim();
+      if(!raw){
+        $render.textContent = '';
+        $meta.textContent = 'Sin contenido';
+        $toast.textContent = 'Pega o escanea un QR para visualizarlo.';
+        return;
+      }
+
+      $render.innerHTML = formatText(raw);
+
+      const chars = raw.length;
+      const lines = raw.split(/\r?\n/).filter(x => x.trim() !== '').length;
+      $meta.textContent = `${lines} línea(s) · ${chars} caracter(es)`;
+      $toast.textContent = '';
+    }
+
+    async function copyText(){
+      const raw = ($input.value || '').trim();
+      if(!raw){ $toast.textContent = 'No hay texto para copiar.'; return; }
+      try{
+        await navigator.clipboard.writeText(raw);
+        $toast.textContent = 'Copiado al portapapeles.';
+      }catch(e){
+        $toast.textContent = 'No se pudo copiar (permiso del navegador).';
+      }
+    }
+
+    function clearAll(){
+      $input.value = '';
+      renderText();
+    }
+
+    // --- Lector QR (cámara) ---
+    async function startScanner(){
+      try{
+        if(!qrScanner){
+          qrScanner = new Html5Qrcode("reader");
+        }
+
+        const cameras = await Html5Qrcode.getCameras();
+        if(!cameras || cameras.length === 0){
+          $scanToast.textContent = 'No se detectaron cámaras.';
+          return;
+        }
+
+        const preferred = cameras.find(c => /back|rear|trasera/i.test(c.label)) || cameras[0];
+
+        $scanStatus.textContent = 'Cámara: activa';
+        $scanToast.textContent = 'Escaneando...';
+
+        await qrScanner.start(
+          { deviceId: { exact: preferred.id } },
+          { fps: 10, qrbox: 250 },
+          (decodedText) => {
+            $input.value = decodedText;
+            renderText();
+            $scanToast.textContent = 'QR leído correctamente.';
+          },
+          () => {}
+        );
+
+      }catch(err){
+        $scanStatus.textContent = 'Cámara: detenida';
+        $scanToast.textContent = 'Error al iniciar cámara. Verifica permisos y HTTPS.';
+      }
+    }
+
+    async function stopScanner(){
+      try{
+        if(qrScanner){
+          await qrScanner.stop();
+          await qrScanner.clear();
+        }
+      }catch(e){}
+      $scanStatus.textContent = 'Cámara: detenida';
+      $scanToast.textContent = '';
+    }
+
+    // --- Generador QR (opcional) ---
+    function clearQr(){
+      $qrcode.innerHTML = '';
+      currentQr = null;
+      $qrToast.textContent = '';
+    }
+
+    function makeQr(){
+      const raw = ($input.value || '').trim();
+      if(!raw){
+        $qrToast.textContent = 'No hay texto para generar QR.';
+        return;
+      }
+      clearQr();
+
+      // Nota: textos largos pueden exceder capacidad del QR
+      currentQr = new QRCode($qrcode, {
+        text: raw,
+        width: 200,
+        height: 200,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      $qrToast.textContent = 'QR generado.';
+    }
+
+    // Eventos
+    document.getElementById('btnFormat').addEventListener('click', renderText);
+    document.getElementById('btnCopy').addEventListener('click', copyText);
+    document.getElementById('btnClear').addEventListener('click', clearAll);
+
+    document.getElementById('btnStart').addEventListener('click', startScanner);
+    document.getElementById('btnStop').addEventListener('click', stopScanner);
+
+    document.getElementById('btnMakeQR').addEventListener('click', makeQr);
+    document.getElementById('btnClearQR').addEventListener('click', clearQr);
+
+    $input.addEventListener('input', renderText);
+
+    // Precarga opcional (tu texto), si quieres que aparezca al abrir la página:
+    const sample = `Valores de Referencia Laboratorio de Micobacterias
+1.\tBaciloscopía (BAAR)
+Resultado\tCriterio
+Negativo (-)\tNo se observan BAAR en 100 campos.
+Número exacto\t1–9 BAAR en 100 campos observados.
+Positivo (+)\t< 1 BAAR por campo en 100 campos observados.
+Positivo (++)\t1–10 BAAR por campo en 50 campos observados.
+Positivo (+++)\t> 10 BAAR por campo en 20 campos observados.
+
+2.\tCultivo para Mycobacterium tuberculosis
+Resultado\tCriterio
+Contaminado\tCrecimiento no interpretable.
+Negativo\tSin desarrollo luego de 8 semanas de incubación
+Número exacto de colonias\t1–19 colonias en el total de medios sembrados.
+Positivo (+)\t20–100 colonias.
+Positivo (++)\t> 100 colonias (colonias separadas).
+Positivo (+++)\tColonias incontables (colonias confluentes).
+
+3.\tGeneXpert MTB/RIF
+Resultado\tInterpretación
+MTB detectada, resistencia a RIF detectada\tPresencia de MTB con resistencia a rifampicina.
+MTB detectada, resistencia a RIF no detectada\tMTB Presente sin resistencia detectable a rifampicina.
+MTB detectada, resistencia a RIF indeterminada\tMTB presente, resistencia no interpretable.
+MTB no detectada\tNo se detecta complejo M. tuberculosis.
+Sin resultado\tPrueba sin interpretación.
+No válido\tFallo en muestra o cartucho.
+Error\tFalla del sistema o instrumento.
+
+4.\tPruebas de Sensibilidad Fenotípica (PFS)
+Antibiótico\tResultado
+Rifampicina\tResistente / Sensible
+Isoniazida\tResistente / Sensible
+Pirazinamida\tResistente / Sensible`;
+
+    // Descomenta si quieres precargar el texto automáticamente:
+    // document.getElementById('input').value = sample;
+
+    renderText();
+  </script>
+</body>
+</html>
